@@ -1,0 +1,68 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: jobexec
+      POSTGRES_PASSWORD: jobexec
+      POSTGRES_DB: jobexec
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobexec -d jobexec"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  # Runs the migration once, then exits.
+  migrate:
+    build: { context: ., dockerfile: Dockerfile.node }
+    command: ["npm", "run", "migrate"]
+    environment:
+      DATABASE_URL: postgres://jobexec:jobexec@db:5432/jobexec
+    depends_on:
+      db: { condition: service_healthy }
+
+  server:
+    build: { context: ., dockerfile: Dockerfile.node }
+    command: ["npm", "run", "server"]
+    environment:
+      DATABASE_URL: postgres://jobexec:jobexec@db:5432/jobexec
+      PORT: "4000"
+      HEARTBEAT_TIMEOUT_MS: "15000"
+      WORKER_DEAD_AFTER_MS: "15000"
+      REAPER_INTERVAL_MS: "5000"
+    ports:
+      - "4000:4000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Three workers by default. Scale with: docker compose up --scale worker=5
+  worker:
+    build: { context: ., dockerfile: Dockerfile.node }
+    command: ["npm", "run", "worker"]
+    restart: on-failure
+    environment:
+      API_URL: http://server:4000
+      # WORKER_ID is auto-derived from hostname-pid; compose gives each replica
+      # a unique hostname, so each worker registers distinctly.
+      POLL_IDLE_MS: "1000"
+    depends_on:
+      - server
+    deploy:
+      replicas: 3
+
+  web:
+    build: { context: ., dockerfile: Dockerfile.web }
+    command: ["npm", "run", "start", "-w", "@jobexec/web"]
+    environment:
+      API_URL: http://server:4000
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - server
+
+volumes:
+  pgdata:

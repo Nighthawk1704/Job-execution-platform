@@ -1,0 +1,25 @@
+{
+  "name": "jobexec",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Distributed Job Execution Platform",
+  "workspaces": [
+    "packages/*",
+    "web"
+  ],
+  "scripts": {
+    "build": "tsc -b packages/shared packages/server packages/worker",
+    "migrate": "node --import tsx packages/server/src/migrate.ts",
+    "seed": "node --import tsx packages/server/src/seed.ts",
+    "server": "node --import tsx packages/server/src/index.ts",
+    "worker": "node --import tsx packages/worker/src/index.ts",
+    "reaper": "node --import tsx packages/server/src/reaper-standalone.ts",
+    "dev:web": "next dev web",
+    "build:web": "next build web"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,8 @@
+# Frontend image: builds the Next.js app and serves it.
+FROM node:22-slim
+WORKDIR /app
+COPY . .
+RUN npm install --no-audit --no-fund
+ENV API_URL=http://server:4000
+RUN npm run build -w @jobexec/web
+EXPOSE 3000

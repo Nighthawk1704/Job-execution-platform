@@ -1,0 +1,10 @@
+# Backend image: API server, reaper, workers (all share this image; the
+# compose `command` selects which npm script to run).
+FROM node:22-slim
+WORKDIR /app
+COPY package.json package-lock.json* ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/server/package.json packages/server/
+COPY packages/worker/package.json packages/worker/
+RUN npm install --no-audit --no-fund
+COPY . .
