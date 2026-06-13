@@ -1,4 +1,4 @@
-# JobExec — Distributed Job Execution Platform
+# JobExec - Distributed Job Execution Platform
 
 Submit computational jobs that execute asynchronously across a pool of workers.
 The platform schedules jobs by priority, assigns them to workers via atomic
